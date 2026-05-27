@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F&amp;I Pay Calculator</title>
+  <script>
+    // Apply saved theme before body renders to prevent flash
+    (function () {
+      var t = localStorage.getItem('fipc_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    /* ── CSS Custom Properties ───────────────────────────────────────────── */
+    :root {
+      --bg:            #eef2f7;
+      --card-bg:       #ffffff;
+      --hdr-bg:        #0f2340;
+      --hdr-text:      #ffffff;
+      --text:          #1a2233;
+      --text-muted:    #6b7a99;
+      --border:        #dde3ed;
+      --input-bg:      #f5f7fa;
+      --input-border:  #c4cdd9;
+      --focus-ring:    #2563eb;
+      --primary:       #2563eb;
+      --primary-hover: #1d4ed8;
+      --sec-btn-bg:    transparent;
+      --sec-btn-text:  #4b5a72;
+      --hit-bg:        #dcfce7;
+      --hit-text:      #15803d;
+      --hit-border:    #86efac;
+      --miss-bg:       #fee2e2;
+      --miss-text:     #dc2626;
+      --miss-border:   #fca5a5;
+      --stripe:        rgba(0,0,0,0.025);
+      --shadow-sm:     0 1px 2px rgba(0,0,0,0.06);
+      --shadow:        0 2px 6px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+      --shadow-md:     0 4px 12px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06);
+      --radius:        10px;
+      --radius-sm:     5px;
+    }
+
+    [data-theme="dark"] {
+      --bg:            #0b1120;
+      --card-bg:       #14213d;
+      --hdr-bg:        #070e1c;
+      --hdr-text:      #e2e8f0;
+      --text:          #e2e8f0;
+      --text-muted:    #8895b0;
+      --border:        #1e3059;
+      --input-bg:      #0b1120;
+      --input-border:  #2a3f68;
+      --focus-ring:    #60a5fa;
+      --primary:       #3b82f6;
+      --primary-hover: #2563eb;
+      --sec-btn-bg:    transparent;
+      --sec-btn-text:  #8895b0;
+      --hit-bg:        #052e16;
+      --hit-text:      #4ade80;
+      --hit-border:    #166534;
+      --miss-bg:       #450a0a;
+      --miss-text:     #f87171;
+      --miss-border:   #991b1b;
+      --stripe:        rgba(255,255,255,0.03);
+      --shadow-sm:     0 1px 2px rgba(0,0,0,0.4);
+      --shadow:        0 2px 6px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+      --shadow-md:     0 4px 12px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.4);
+    }
+
+    /* ── Reset ──────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Base ───────────────────────────────────────────────────────────── */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                   'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    header {
+      background: var(--hdr-bg);
+      color: var(--hdr-text);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 200;
+    }
+
+    .hdr-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .month-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 20px;
+      padding: 3px 12px;
+    }
+
+    .month-pill select,
+    .month-pill input[type="number"] {
+      background: transparent;
+      border: none;
+      color: var(--hdr-text);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .month-pill select option { color: #111; background: #fff; }
+    .month-pill input[type="number"] {
+      width: 46px;
+      -moz-appearance: textfield;
+    }
+    .month-pill input::-webkit-outer-spin-button,
+    .month-pill input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .hdr-right { display: flex; align-items: center; gap: 8px; }
+
+    /* ── Buttons ─────────────────────────────────────────────────────────── */
+    button {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 5px 13px;
+      line-height: 1.5;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:active { opacity: 0.8; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--sec-btn-bg);
+      color: var(--sec-btn-text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: var(--border); }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.12);
+      color: var(--hdr-text);
+      border-color: rgba(255,255,255,0.22);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.22); }
+
+    .toggle-cap {
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      white-space: nowrap;
+    }
+    .toggle-cap.no-cap { background: var(--text-muted); }
+
+    /* ── Layout ──────────────────────────────────────────────────────────── */
+    main {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* ── Cards ───────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .card-hdr {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-hdr h2 {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .card-body { padding: 14px 16px; }
+
+    .card-section { padding: 12px 16px; }
+    .card-section + .card-section { border-top: 1px solid var(--border); }
+
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+    }
+
+    /* ── Field rows (settings panel) ─────────────────────────────────────── */
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+    }
+
+    .field-row + .field-row { margin-top: 2px; }
+
+    .field-label {
+      font-size: 13px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .field-value {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+    }
+
+    /* ── Inputs (general) ────────────────────────────────────────────────── */
+    input[type="number"],
+    select {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 13px;
+      padding: 4px 8px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--focus-ring);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+    }
+    input[type="number"]:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background: var(--bg);
+      border-color: transparent;
+    }
+
+    .n-input { width: 76px; text-align: right; }
+    .n-input-lg { width: 64px; text-align: right; font-size: 15px; font-weight: 600; padding: 4px 8px; }
+
+    .sym-wrap {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .sym {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    /* ── Pay Summary ─────────────────────────────────────────────────────── */
+    .sum-rows { display: flex; flex-direction: column; }
+
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      gap: 12px;
+    }
+    .sum-row .lbl { font-size: 13px; color: var(--text-muted); }
+    .sum-row .val { font-size: 13.5px; font-weight: 600; color: var(--text); text-align: right; }
+
+    .sum-row.accent .lbl { color: var(--text); font-weight: 500; }
+    .sum-row.accent .val { font-size: 14.5px; }
+
+    .sum-divider { height: 1px; background: var(--border); margin: 7px 0; }
+
+    .sum-row.grand {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 2px solid var(--border);
+    }
+    .sum-row.grand .lbl { font-size: 14px; font-weight: 700; color: var(--text); }
+    .sum-row.grand .val { font-size: 22px; font-weight: 700; color: var(--primary); }
+
+    /* ── Rate badge in summary ───────────────────────────────────────────── */
+    .rate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .rate-badge .retro-tag {
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--primary);
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 10px;
+      letter-spacing: 0.04em;
+      display: none;
+    }
+    .rate-badge.is-high .retro-tag { display: inline; }
+
+    /* ── Metrics Table ───────────────────────────────────────────────────── */
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .metrics-table colgroup col.col-metric { width: auto; }
+    .metrics-table colgroup col.col-val    { width: 110px; }
+    .metrics-table colgroup col.col-status { width: 66px; }
+
+    .metrics-table thead th {
+      padding: 7px 10px;
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    .metrics-table thead th:not(:first-child) { text-align: center; }
+
+    .metrics-table tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    .metrics-table tbody tr:nth-child(even) { background: var(--stripe); }
+    .metrics-table tbody tr:last-child { border-bottom: none; }
+    .metrics-table tbody tr:hover { background: rgba(37, 99, 235, 0.05); }
+
+    .metrics-table td {
+      padding: 6px 10px;
+      vertical-align: middle;
+    }
+
+    .m-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .m-cell { text-align: center; }
+
+    .m-input {
+      width: 72px;
+      text-align: right;
+      font-size: 12.5px;
+      padding: 3px 6px;
+    }
+    .m-input.goal:disabled {
+      opacity: 0.6;
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+    .m-input.goal:not(:disabled) {
+      border-color: var(--focus-ring);
+      background: var(--input-bg);
+    }
+
+    /* ── Hit/Miss badges ─────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .badge.hit  { background: var(--hit-bg);  color: var(--hit-text);  border-color: var(--hit-border); }
+    .badge.miss { background: var(--miss-bg); color: var(--miss-text); border-color: var(--miss-border); }
+    .badge.pending { background: var(--stripe); color: var(--text-muted); }
+
+    /* Row accent bars */
+    .metrics-table tbody tr.row-hit  td:first-child { border-left: 3px solid var(--hit-text); }
+    .metrics-table tbody tr.row-miss td:first-child { border-left: 3px solid var(--miss-text); }
+    .metrics-table tbody tr td:first-child { border-left: 3px solid transparent; }
+
+    /* ── Metrics footer ──────────────────────────────────────────────────── */
+    .metrics-ftr {
+      padding: 7px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      background: var(--stripe);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    .hit-tally { font-size: 12px; color: var(--text-muted); }
+    .hit-tally strong { color: var(--hit-text); }
+
+    /* ── Products/Contract extra fields ──────────────────────────────────── */
+    .pc-extra { display: none; padding-top: 4px; }
+    .pc-extra.open { display: block; }
+
+    /* ── Actions bar ─────────────────────────────────────────────────────── */
+    .actions-bar {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 10px 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* ── Print styles ────────────────────────────────────────────────────── */
+    @media print {
+      header { position: static !important; }
+      .actions-bar, .btn-ghost, .btn-secondary, .btn-primary { display: none !important; }
+      body { background: white !important; color: black !important; }
+      .card { box-shadow: none !important; border: 1px solid #ccc !important; }
+      .top-grid, .metrics-grid { grid-template-columns: 1fr 1fr !important; }
+      main { padding: 8px !important; gap: 10px !important; }
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .top-grid { grid-template-columns: 340px 1fr; }
+    }
+    @media (max-width: 900px) {
+      .top-grid    { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 540px) {
+      header h1 { font-size: 15px; }
+      .month-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════ HEADER ════════════════════════════════ -->
+<header>
+  <div class="hdr-left">
+    <h1>F&amp;I Pay Calculator</h1>
+    <div class="month-pill">
+      <select id="monthSel">
+        <option value="1">January</option>
+        <option value="2">February</option>
+        <option value="3">March</option>
+        <option value="4">April</option>
+        <option value="5" selected>May</option>
+        <option value="6">June</option>
+        <option value="7">July</option>
+        <option value="8">August</option>
+        <option value="9">September</option>
+        <option value="10">October</option>
+        <option value="11">November</option>
+        <option value="12">December</option>
+      </select>
+      <input type="number" id="yearInp" value="2026" min="2020" max="2040">
+    </div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-ghost" id="themeBtn">🌙 Dark Mode</button>
+  </div>
+</header>
+
+<!-- ════════════════════════════════ MAIN ══════════════════════════════════ -->
+<main>
+
+  <!-- TOP GRID: Settings | Summary -->
+  <div class="top-grid">
+
+    <!-- ── Settings Card ──────────────────────────────────────────────── -->
+    <div class="card" id="settingsCard">
+
+      <!-- Monthly Inputs -->
+      <div class="card-section">
+        <div class="section-label">Monthly Inputs</div>
+
+        <div class="field-row">
+          <label class="field-label" for="newUnits">New Units</label>
+          <input type="number" id="newUnits" class="n-input-lg" value="25" min="0" max="9999">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="usedUnits">Used Units</label>
+          <input type="number" id="usedUnits" class="n-input-lg" value="32" min="0" max="9999">
+        </div>
+        <div class="field-row" style="margin-top:6px; padding-top:6px; border-top:1px solid var(--border);">
+          <span class="field-label" style="color:var(--text-muted);">Total Contracts</span>
+          <span class="field-value" id="dispTotal">57</span>
+        </div>
+      </div>
+
+      <!-- Pay Plan Settings -->
+      <div class="card-section">
+        <div class="section-label">Pay Plan Settings</div>
+
+        <div class="field-row">
+          <label class="field-label" for="threshold">Contract Threshold</label>
+          <input type="number" id="threshold" class="n-input" value="50" min="1" max="9999">
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="rateLow">Rate ≤ threshold</label>
+          <div class="sym-wrap">
+            <span class="sym">$</span>
+            <input type="number" id="rateLow" class="n-input" value="50" min="0" step="1">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="rateHigh">Rate &gt; threshold</label>
+          <div class="sym-wrap">
+            <span class="sym">$</span>
+            <input type="number" id="rateHigh" class="n-input" value="75" min="0" step="1">
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-top:4px; padding-top:6px; border-top:1px solid var(--border);">
+          <label class="field-label" for="bonusPerHit">Bonus per Hit</label>
+          <div class="sym-wrap">
+            <span class="sym">$</span>
+            <input type="number" id="bonusPerHit" class="n-input" value="500" min="0" step="50">
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
+          <span class="field-label">Bonus Cap</span>
+          <button class="toggle-cap" id="capToggle">Cap Bonus Pay</button>
+        </div>
+
+        <div class="field-row" id="capAmtRow">
+          <label class="field-label" for="bonusCap">Cap Amount</label>
+          <div class="sym-wrap">
+            <span class="sym">$</span>
+            <input type="number" id="bonusCap" class="n-input" value="5000" min="0" step="500">
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
+          <label class="field-label" for="productsSel">Products / Contract</label>
+          <select id="productsSel">
+            <option value="none">Do not count</option>
+            <option value="count">Count toward bonus</option>
+          </select>
+        </div>
+
+        <!-- Products/Contract extra fields (hidden by default) -->
+        <div class="pc-extra" id="pcExtra">
+          <div class="field-row" style="margin-top:4px;">
+            <label class="field-label" for="pcActual">P/C Actual</label>
+            <input type="number" id="pcActual" class="n-input" value="2.0" min="0" step="0.1">
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="pcGoal">P/C Goal</label>
+            <input type="number" id="pcGoal" class="n-input" value="2.5" min="0" step="0.1">
+          </div>
+          <div class="field-row">
+            <span class="field-label" style="color:var(--text-muted);">P/C Status</span>
+            <span class="badge pending" id="pcStatusBadge">—</span>
+          </div>
+        </div>
+      </div>
+    </div><!-- /settings card -->
+
+    <!-- ── Pay Summary Card ────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-hdr">
+        <h2>Pay Summary</h2>
+      </div>
+      <div class="card-body">
+        <div class="sum-rows">
+
+          <div class="sum-row">
+            <span class="lbl">New Units</span>
+            <span class="val" id="sNewUnits">25</span>
+          </div>
+          <div class="sum-row">
+            <span class="lbl">Used Units</span>
+            <span class="val" id="sUsedUnits">32</span>
+          </div>
+          <div class="sum-row">
+            <span class="lbl">Total Contracts</span>
+            <span class="val" id="sTotal">57</span>
+          </div>
+
+          <div class="sum-divider"></div>
+
+          <div class="sum-row accent">
+            <span class="lbl">Contract Rate</span>
+            <span class="val">
+              <span class="rate-badge" id="sRateBadge">
+                <span id="sRate">$75 / contract</span>
+                <span class="retro-tag">RETRO</span>
+              </span>
+            </span>
+          </div>
+          <div class="sum-row accent">
+            <span class="lbl">Base Pay</span>
+            <span class="val" id="sBase">$4,275</span>
+          </div>
+
+          <div class="sum-divider"></div>
+
+          <div class="sum-row">
+            <span class="lbl">New Hits</span>
+            <span class="val" id="sNewHits">6</span>
+          </div>
+          <div class="sum-row">
+            <span class="lbl">Used Hits</span>
+            <span class="val" id="sUsedHits">3</span>
+          </div>
+          <div class="sum-row" id="sPcHitRow" style="display:none;">
+            <span class="lbl">P/C Bonus Hit</span>
+            <span class="val" id="sPcHit">0</span>
+          </div>
+          <div class="sum-row">
+            <span class="lbl">Total Bonus Hits</span>
+            <span class="val" id="sTotalHits">9</span>
+          </div>
+          <div class="sum-row accent">
+            <span class="lbl">Bonus Pay</span>
+            <span class="val" id="sBonus">$4,500</span>
+          </div>
+
+          <div class="sum-row grand">
+            <span class="lbl">Estimated Pay</span>
+            <span class="val" id="sGrand">$8,775</span>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /summary card -->
+
+  </div><!-- /top-grid -->
+
+  <!-- METRICS GRID: New | Used -->
+  <div class="metrics-grid">
+
+    <!-- ── New Vehicle Metrics ─────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-hdr">
+        <h2>New Vehicle Metrics</h2>
+        <button class="btn-secondary" id="unlockNewBtn">Unlock Goals</button>
+      </div>
+      <table class="metrics-table">
+        <colgroup>
+          <col class="col-metric">
+          <col class="col-val">
+          <col class="col-val">
+          <col class="col-status">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Actual</th>
+            <th>Goal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="newTbody"></tbody>
+      </table>
+      <div class="metrics-ftr">
+        <span class="hit-tally">
+          Hits: <strong id="newHitTally">6</strong> / <span id="newMetricCount">10</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- ── Used Vehicle Metrics ────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-hdr">
+        <h2>Used Vehicle Metrics</h2>
+        <button class="btn-secondary" id="unlockUsedBtn">Unlock Goals</button>
+      </div>
+      <table class="metrics-table">
+        <colgroup>
+          <col class="col-metric">
+          <col class="col-val">
+          <col class="col-val">
+          <col class="col-status">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Actual</th>
+            <th>Goal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="usedTbody"></tbody>
+      </table>
+      <div class="metrics-ftr">
+        <span class="hit-tally">
+          Hits: <strong id="usedHitTally">3</strong> / <span id="usedMetricCount">10</span>
+        </span>
+      </div>
+    </div>
+
+  </div><!-- /metrics-grid -->
+
+</main>
+
+<!-- ═══════════════════════════ ACTIONS BAR ════════════════════════════════ -->
+<div class="actions-bar">
+  <button class="btn-secondary" id="resetBtn">↺  Reset to May 2026 Numbers</button>
+  <button class="btn-primary" onclick="window.print()">⎙  Print / Save PDF</button>
+</div>
+
+<!-- ════════════════════════════════ SCRIPT ════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ── Metric Definitions ───────────────────────────────────────────────────── */
+const NEW_METRICS = [
+  { id: 'nvscpen',   label: 'VSC Penetration',         actual: 32.0,    goal: 55.0,    fmt: 'pct' },
+  { id: 'nvscpvr',   label: 'VSC PVR',                  actual: 1630.00, goal: 1600.00, fmt: 'dlr' },
+  { id: 'nmaintpen', label: 'Maintenance Penetration',  actual: 40.0,    goal: 35.0,    fmt: 'pct' },
+  { id: 'nmaintpvr', label: 'Maintenance PVR',          actual: 844.50,  goal: 500.00,  fmt: 'dlr' },
+  { id: 'ngappen',   label: 'GAP Penetration',          actual: 28.6,    goal: 55.0,    fmt: 'pct' },
+  { id: 'ngappvr',   label: 'GAP PVR',                  actual: 889.67,  goal: 700.00,  fmt: 'dlr' },
+  { id: 'nfinres',   label: 'Finance Reserve PVR',      actual: 1560.01, goal: 1800.00, fmt: 'dlr' },
+  { id: 'ntwpen',    label: 'Tire &amp; Wheel Penetration', actual: 20.0, goal: 10.0,   fmt: 'pct' },
+  { id: 'nfipvr',    label: 'Total F&amp;I PVR',            actual: 2040.57, goal: 2615.00, fmt: 'dlr' },
+  { id: 'nfinpen',   label: 'Finance Penetration',      actual: 84.0,    goal: 80.0,    fmt: 'pct' },
+];
+
+const USED_METRICS = [
+  { id: 'uvscpen',   label: 'VSC Penetration',         actual: 40.6,    goal: 55.0,    fmt: 'pct' },
+  { id: 'uvscpvr',   label: 'VSC PVR',                  actual: 1366.54, goal: 1600.00, fmt: 'dlr' },
+  { id: 'umaintpen', label: 'Maintenance Penetration',  actual: 9.4,     goal: 25.0,    fmt: 'pct' },
+  { id: 'umaintpvr', label: 'Maintenance PVR',          actual: 1026.67, goal: 500.00,  fmt: 'dlr' },
+  { id: 'ugappen',   label: 'GAP Penetration',          actual: 52.2,    goal: 55.0,    fmt: 'pct' },
+  { id: 'ugappvr',   label: 'GAP PVR',                  actual: 702.25,  goal: 700.00,  fmt: 'dlr' },
+  { id: 'ufinres',   label: 'Finance Reserve PVR',      actual: 2932.89, goal: 1200.00, fmt: 'dlr' },
+  { id: 'utwpen',    label: 'Tire &amp; Wheel Penetration', actual: 3.1,  goal: 10.0,   fmt: 'pct' },
+  { id: 'ufipvr',    label: 'Total F&amp;I PVR',            actual: 1342.19, goal: 1770.00, fmt: 'dlr' },
+  { id: 'ufinpen',   label: 'Finance Penetration',      actual: 71.9,    goal: 75.0,    fmt: 'pct' },
+];
+
+/* ── May 2026 Defaults ────────────────────────────────────────────────────── */
+const MAY_DEFAULTS = {
+  newUnits: 25, usedUnits: 32,
+  threshold: 50, rateLow: 50, rateHigh: 75,
+  bonusPerHit: 500, bonusCap: 5000, capEnabled: true,
+  productsMode: 'none', pcActual: 2.0, pcGoal: 2.5,
+  month: '5', year: '2026',
+};
+
+/* ── State ────────────────────────────────────────────────────────────────── */
+let capEnabled   = true;
+let newGoalsLocked  = true;
+let usedGoalsLocked = true;
+
+/* ── Helpers ──────────────────────────────────────────────────────────────── */
+function fmtDollar(n) {
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+
+function el(id) { return document.getElementById(id); }
+
+/* ── Build Metric Table Rows ─────────────────────────────────────────────── */
+function buildTable(metrics, tbodyId) {
+  const tbody = el(tbodyId);
+  tbody.innerHTML = '';
+
+  metrics.forEach(m => {
+    const isPct  = m.fmt === 'pct';
+    const step   = isPct ? '0.1' : '0.01';
+    const prefix = isPct ? '' : '<span class="sym">$</span>';
+    const suffix = isPct ? '<span class="sym">%</span>' : '';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      `<td class="m-label">${m.label}</td>` +
+      `<td class="m-cell">
+         <div class="sym-wrap" style="justify-content:center;">
+           ${prefix}
+           <input type="number" id="act_${m.id}" class="m-input actual"
+                  value="${m.actual}" step="${step}" min="0">
+           ${suffix}
+         </div>
+       </td>` +
+      `<td class="m-cell">
+         <div class="sym-wrap" style="justify-content:center;">
+           ${prefix}
+           <input type="number" id="gol_${m.id}" class="m-input goal"
+                  value="${m.goal}" step="${step}" min="0" disabled>
+           ${suffix}
+         </div>
+       </td>` +
+      `<td style="text-align:center;">
+         <span class="badge pending" id="sts_${m.id}">—</span>
+       </td>`;
+
+    tbody.appendChild(tr);
+
+    el(`act_${m.id}`).addEventListener('input', calculate);
+    el(`gol_${m.id}`).addEventListener('input', calculate);
+  });
+}
+
+/* ── Calculate ────────────────────────────────────────────────────────────── */
+function calculate() {
+  const newUnits   = parseFloat(el('newUnits').value)   || 0;
+  const usedUnits  = parseFloat(el('usedUnits').value)  || 0;
+  const total      = newUnits + usedUnits;
+  const threshold  = parseFloat(el('threshold').value)  || 50;
+  const rateLow    = parseFloat(el('rateLow').value)    || 50;
+  const rateHigh   = parseFloat(el('rateHigh').value)   || 75;
+  const bPerHit    = parseFloat(el('bonusPerHit').value)|| 500;
+  const capAmt     = parseFloat(el('bonusCap').value)   || 5000;
+
+  // Retroactive contract rate
+  const isHigh    = total > threshold;
+  const rate      = isHigh ? rateHigh : rateLow;
+  const basePay   = total * rate;
+
+  // Count hits
+  let newHits = 0, usedHits = 0;
+
+  function scoreMetrics(metrics, accumulator) {
+    let hits = 0;
+    metrics.forEach(m => {
+      const actual = parseFloat(el(`act_${m.id}`).value) || 0;
+      const goal   = parseFloat(el(`gol_${m.id}`).value) || 0;
+      const isHit  = actual >= goal;
+      if (isHit) hits++;
+      const badge = el(`sts_${m.id}`);
+      badge.textContent = isHit ? 'HIT' : 'MISS';
+      badge.className   = isHit ? 'badge hit' : 'badge miss';
+      badge.closest('tr').className = isHit ? 'row-hit' : 'row-miss';
+    });
+    return hits;
+  }
+
+  newHits  = scoreMetrics(NEW_METRICS);
+  usedHits = scoreMetrics(USED_METRICS);
+
+  // Products per contract optional hit
+  let pcHit = 0;
+  const mode = el('productsSel').value;
+  if (mode === 'count') {
+    const pcA = parseFloat(el('pcActual').value) || 0;
+    const pcG = parseFloat(el('pcGoal').value)   || 0;
+    pcHit = pcA >= pcG ? 1 : 0;
+    const pcB = el('pcStatusBadge');
+    pcB.textContent = pcHit ? 'HIT' : 'MISS';
+    pcB.className   = pcHit ? 'badge hit' : 'badge miss';
+  }
+
+  const totalHits = newHits + usedHits + pcHit;
+  let bonusPay    = totalHits * bPerHit;
+  if (capEnabled) bonusPay = Math.min(bonusPay, capAmt);
+
+  const grandTotal = basePay + bonusPay;
+
+  // ── Update DOM ──────────────────────────────────────────────────────────
+  el('dispTotal').textContent   = total;
+  el('sNewUnits').textContent   = newUnits;
+  el('sUsedUnits').textContent  = usedUnits;
+  el('sTotal').textContent      = total;
+
+  const rateBadge = el('sRateBadge');
+  el('sRate').textContent = fmtDollar(rate) + ' / contract';
+  rateBadge.classList.toggle('is-high', isHigh);
+
+  el('sBase').textContent       = fmtDollar(basePay);
+  el('sNewHits').textContent    = newHits;
+  el('sUsedHits').textContent   = usedHits;
+  el('sTotalHits').textContent  = totalHits;
+  el('sBonus').textContent      = fmtDollar(bonusPay);
+  el('sGrand').textContent      = fmtDollar(grandTotal);
+
+  el('newHitTally').textContent  = newHits;
+  el('usedHitTally').textContent = usedHits;
+
+  // Products/contract row visibility in summary
+  el('sPcHitRow').style.display = mode === 'count' ? 'flex' : 'none';
+  if (mode === 'count') el('sPcHit').textContent = pcHit;
+}
+
+/* ── Goal Lock / Unlock ───────────────────────────────────────────────────── */
+function initGoalToggle(btnId, metrics, storageKey) {
+  const btn = el(btnId);
+  let locked = localStorage.getItem(storageKey) !== 'false'; // default: locked
+
+  function applyLock() {
+    metrics.forEach(m => {
+      el(`gol_${m.id}`).disabled = locked;
+    });
+    btn.textContent = locked ? 'Unlock Goals' : 'Lock Goals';
+    localStorage.setItem(storageKey, locked);
+  }
+
+  btn.addEventListener('click', () => { locked = !locked; applyLock(); });
+  applyLock();
+}
+
+/* ── Cap Toggle ───────────────────────────────────────────────────────────── */
+function initCapToggle() {
+  const btn = el('capToggle');
+  const row = el('capAmtRow');
+
+  function apply() {
+    btn.textContent = capEnabled ? 'Cap Bonus Pay' : 'No Cap';
+    btn.className   = capEnabled ? 'toggle-cap' : 'toggle-cap no-cap';
+    row.style.display = capEnabled ? '' : 'none';
+  }
+
+  btn.addEventListener('click', () => { capEnabled = !capEnabled; apply(); calculate(); });
+  el('bonusCap').addEventListener('input', calculate);
+  apply();
+}
+
+/* ── Products / Contract Select ───────────────────────────────────────────── */
+function initProductsSelect() {
+  const sel = el('productsSel');
+  const extra = el('pcExtra');
+
+  sel.addEventListener('change', () => {
+    extra.classList.toggle('open', sel.value === 'count');
+    calculate();
+  });
+
+  el('pcActual').addEventListener('input', calculate);
+  el('pcGoal').addEventListener('input', calculate);
+}
+
+/* ── Theme ────────────────────────────────────────────────────────────────── */
+function initTheme() {
+  const saved = localStorage.getItem('fipc_theme') || 'light';
+  setTheme(saved);
+
+  el('themeBtn').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    setTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+}
+
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  el('themeBtn').textContent = t === 'dark' ? '☀ Light Mode' : '🌙 Dark Mode';
+  localStorage.setItem('fipc_theme', t);
+}
+
+/* ── Reset ────────────────────────────────────────────────────────────────── */
+function resetToMay() {
+  const D = MAY_DEFAULTS;
+  el('newUnits').value   = D.newUnits;
+  el('usedUnits').value  = D.usedUnits;
+  el('threshold').value  = D.threshold;
+  el('rateLow').value    = D.rateLow;
+  el('rateHigh').value   = D.rateHigh;
+  el('bonusPerHit').value= D.bonusPerHit;
+  el('bonusCap').value   = D.bonusCap;
+  el('monthSel').value   = D.month;
+  el('yearInp').value    = D.year;
+  el('productsSel').value= D.productsMode;
+  el('pcActual').value   = D.pcActual;
+  el('pcGoal').value     = D.pcGoal;
+  el('pcExtra').classList.remove('open');
+
+  capEnabled = D.capEnabled;
+  const capBtn = el('capToggle');
+  capBtn.textContent = capEnabled ? 'Cap Bonus Pay' : 'No Cap';
+  capBtn.className   = capEnabled ? 'toggle-cap' : 'toggle-cap no-cap';
+  el('capAmtRow').style.display = capEnabled ? '' : 'none';
+
+  NEW_METRICS.forEach(m => {
+    el(`act_${m.id}`).value = m.actual;
+    el(`gol_${m.id}`).value = m.goal;
+  });
+  USED_METRICS.forEach(m => {
+    el(`act_${m.id}`).value = m.actual;
+    el(`gol_${m.id}`).value = m.goal;
+  });
+
+  calculate();
+}
+
+/* ── Main Input Listeners ─────────────────────────────────────────────────── */
+function initInputs() {
+  ['newUnits','usedUnits','threshold','rateLow','rateHigh','bonusPerHit']
+    .forEach(id => el(id).addEventListener('input', calculate));
+}
+
+/* ── Init ─────────────────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', function () {
+  buildTable(NEW_METRICS,  'newTbody');
+  buildTable(USED_METRICS, 'usedTbody');
+
+  el('newMetricCount').textContent  = NEW_METRICS.length;
+  el('usedMetricCount').textContent = USED_METRICS.length;
+
+  initTheme();
+  initCapToggle();
+  initProductsSelect();
+  initGoalToggle('unlockNewBtn',  NEW_METRICS,  'fipc_newGoalsLocked');
+  initGoalToggle('unlockUsedBtn', USED_METRICS, 'fipc_usedGoalsLocked');
+  initInputs();
+
+  el('resetBtn').addEventListener('click', resetToMay);
+
+  calculate();
+});
+</script>
+</body>
+</html>
